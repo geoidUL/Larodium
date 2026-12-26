@@ -1,132 +1,132 @@
 <div align="center">
 
-<img src="larodium-icon.png" alt="Logo Larodium" width="128">
+<img src="larodium-icon.png" alt="Larodium Logo" width="128">
 
 # Larodium
 
-**Placa ta video AMD sau Intel, la vedere și sub control, pe Linux.**
+**Your AMD or Intel GPU, visible and under control on Linux.**
 
-![Versiune](https://img.shields.io/badge/versiune-1.3.0-19A3FF)
-![Licență MIT](https://img.shields.io/badge/licen%C8%9B%C4%83-MIT-00E676)
-![Linux](https://img.shields.io/badge/platform%C4%83-Linux-333333?logo=linux&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.3.0-19A3FF)
+![MIT License](https://img.shields.io/badge/license-MIT-00E676)
+![Linux](https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white)
 ![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52?logo=qt&logoColor=white)
 ![GPU](https://img.shields.io/badge/GPU-AMD%20%7C%20Intel-E63946)
 
-[Ce face](#-ce-face) • [Instalare](#-instalare) • [Profiluri](#-profiluri) • [Siguranță](#-cum-funcționează-și-siguranță) • [Probleme frecvente](#-probleme-frecvente)
+[Features](#-features) • [Installation](#-installation) • [Profiles](#-profiles) • [Safety](#-how-it-works-and-safety) • [Common Issues](#-common-issues)
 
-<img src="docs/dashboard-cobalt.png" alt="Panoul principal, tema Cobalt" width="820">
+<img src="docs/dashboard-cobalt.png" alt="Main dashboard, Cobalt theme" width="820">
 
-<sub>Capturi din aplicație cu valori demonstrative.</sub>
+<sub>App screenshots with sample values.</sub>
 
 </div>
 
 ---
 
-## ✨ Ce face
+## ✨ Features
 
-- 📊 **Telemetrie live:** frecvență, consum, utilizare și temperatură, cu grafic în timp real.
-- ⚡ **4 profiluri cu un click:** Eco, Balanced, Performance și Max.
-- 🎛️ **Reglaje manuale:** limită de putere și mod DPM pe AMD, frecvență minimă și maximă pe Intel.
-- 🖥️ **Mai multe plăci video:** alegi din listă placa pe care o controlezi.
-- 🎨 **Două teme:** Cobalt (albastru) și Crimson (roșu).
-- 🔔 **Stă în tray:** schimbi profilul fără să deschizi fereastra, într-o singură instanță.
-- 🚀 **Pornire automată** la login și restaurarea ultimului profil.
-- 🧩 **Installer grafic**, cu dezinstalare completă.
+- 📊 **Live telemetry:** clock speed, power draw, utilization, and temperature, with a real-time graph.
+- ⚡ **4 one-click profiles:** Eco, Balanced, Performance, and Max.
+- 🎛️ **Manual tuning:** power limit and DPM mode on AMD; minimum and maximum clock speeds on Intel.
+- 🖥️ **Multiple GPUs:** pick the GPU you want to control from a list.
+- 🎨 **Two themes:** Cobalt (blue) and Crimson (red).
+- 🔔 **Lives in the system tray:** switch profiles without opening the window, running as a single instance.
+- 🚀 **Auto-start** at login and restore the last used profile.
+- 🧩 **Graphical installer**, with full uninstallation.
 
 <div align="center">
-<img src="docs/tuning-crimson.png" alt="Pagina Tuning, tema Crimson" width="820">
+<img src="docs/tuning-crimson.png" alt="Tuning page, Crimson theme" width="820">
 </div>
 
-## 🧠 Compatibilitate
+## 🧠 Compatibility
 
-| Placă | Driver | Ce poți regla | Ce poți vedea |
+| GPU | Driver | What You Can Tune | What You Can Monitor |
 |---|---|---|---|
-| AMD Radeon | `amdgpu` | mod DPM, limită de putere* | frecvență GPU și VRAM, consum, utilizare, temperatură |
-| Intel | `i915`, `xe` | frecvență minimă și maximă | frecvență; consum și temperatură* |
+| AMD Radeon | `amdgpu` | DPM mode, power limit* | GPU and VRAM clock speeds, power draw, utilization, temperature |
+| Intel | `i915`, `xe` | minimum and maximum clock speeds | clock speed; power draw and temperature* |
 
-\* Doar dacă placa și driverul expun senzorul sau reglajul respectiv. Plăcile integrate oferă de obicei mai puține date.
+\* Only if the GPU and driver expose that sensor or control. Integrated GPUs usually provide fewer metrics.
 
-> **NVIDIA nu este suportată.** Aceste plăci sunt ignorate intenționat.
+> **NVIDIA is not supported.** These GPUs are intentionally ignored.
 
-## 📦 Instalare
+## 📦 Installation
 
-Descarcă proiectul (**Code → Download ZIP**), extrage arhiva și deschide folderul.
+Download the project (**Code → Download ZIP**), extract the archive, and open the folder.
 
-### Varianta grafică
+### Graphical Installer
 
-Dublu-click pe `Larodium-Installer.desktop`. Dacă sistemul nu îl deschide, rulează:
+Double-click `Larodium-Installer.desktop`. If your system doesn't open it, run:
 
 ```bash
 bash install-gui.sh
 ```
 
-### Varianta din terminal
+### From the Terminal
 
-Pe Arch Linux instalează întâi dependențele:
+On Arch Linux, install the dependencies first:
 
 ```bash
 sudo pacman -S --needed python-pyqt6 pciutils
 bash install.sh
 ```
 
-După instalare găsești **Larodium** în meniul de aplicații.
+After installation, you will find **Larodium** in your application menu.
 
-**Cerințe:** Python 3, PyQt6, `pciutils`, `sudo`. Recomandat: Polkit (`pkexec`). Opțional: `powerprofilesctl`, pentru sincronizarea profilului de energie.
+**Requirements:** Python 3, PyQt6, `pciutils`, `sudo`. Recommended: Polkit (`pkexec`). Optional: `powerprofilesctl`, for power profile syncing.
 
-## ⚡ Profiluri
+## ⚡ Profiles
 
-| Profil | AMD | Intel |
+| Profile | AMD | Intel |
 |---|---|---|
-| 🟢 **Eco** | DPM `low`, limită de putere minimă | frecvență maximă redusă la circa 45% din interval |
-| ⚪ **Balanced** | DPM `auto`, limită implicită | tot intervalul hardware |
-| 🔴 **Performance** | DPM `high`, limită +5% (cât permite placa) | frecvență minimă ridicată la circa 65% din interval |
-| 🟣 **Max** | DPM `high`, limită de putere maximă | frecvență fixată la maxim |
+| 🟢 **Eco** | DPM `low`, minimum power limit | max clock reduced to about 45% of the range |
+| ⚪ **Balanced** | DPM `auto`, default power limit | full hardware clock range |
+| 🔴 **Performance** | DPM `high`, +5% power limit (up to the card's limit) | min clock raised to about 65% of the range |
+| 🟣 **Max** | DPM `high`, maximum power limit | clock locked to maximum |
 
-## 🔐 Cum funcționează și siguranță
+## 🔐 How It Works and Safety
 
-Aplicația rulează ca utilizator normal și citește datele din `sysfs`. Pentru modificări folosește un singur script cu drepturi de root, `/usr/local/bin/larodium-helper`, care:
+The app runs as a regular user and reads data from `sysfs`. To apply changes, it uses a single root-privileged script, `/usr/local/bin/larodium-helper`, which:
 
-- acceptă doar plăci cu driver `amdgpu`, `i915` sau `xe`;
-- ține valorile în limitele raportate de driver;
-- este permis printr-o regulă `sudoers` limitată la acest fișier (`/etc/sudoers.d/larodium`).
+- only accepts GPUs using the `amdgpu`, `i915`, or `xe` driver;
+- keeps all values within the limits reported by the driver;
+- is allowed via a `sudoers` rule restricted to this file (`/etc/sudoers.d/larodium`).
 
-Regula nu cere parolă, deci orice program pornit de utilizatorul tău poate apela helperul.
+The rule does not require a password, so any program launched by your user can invoke the helper.
 
-> ⚠️ Modificarea frecvențelor și a limitei de putere se face pe propria răspundere. O repornire readuce valorile implicite, dacă aplicația nu pornește automat și nu reaplică profilul.
+> ⚠️ Changing clock speeds and power limits is done at your own risk. Rebooting restores default values unless the app starts automatically and reapplies the profile.
 
-## 🩺 Probleme frecvente
+## 🩺 Common Issues
 
-| Problemă | Soluție |
+| Issue | Solution |
 |---|---|
-| Logoul nu apare în meniu | Ieși din sesiune și intră din nou. |
-| Nu există iconiță în tray pe GNOME | Instalează extensia *AppIndicator and KStatusNotifierItem Support*. |
-| Apare „Helper lipsă” | Deschide din nou installerul și reinstalează. |
-| Dublu-click pe installer nu face nimic | Rulează `bash install-gui.sh`. |
+| The logo doesn't appear in the menu | Log out and log back in. |
+| No tray icon on GNOME | Install the *AppIndicator and KStatusNotifierItem Support* extension. |
+| "Missing helper" appears | Reopen the installer and reinstall. |
+| Double-clicking the installer does nothing | Run `bash install-gui.sh`. |
 
-## 🗑️ Dezinstalare
+## 🗑️ Uninstallation
 
-Din aplicație: **Setări → Manager instalare / dezinstalare → Dezinstalează**. Din terminal: `bash uninstall.sh`.
+From the app: **Settings → Install / Uninstall Manager → Uninstall**. From the terminal: `bash uninstall.sh`.
 
-## 🗂️ Structura proiectului
+## 🗂️ Project Structure
 
-| Fișier | Rol |
+| File | Purpose |
 |---|---|
-| `larodium.py` | aplicația principală |
-| `larodium-helper` | scrierile validate în `sysfs` (root) |
-| `larodium_installer.py` | installerul grafic |
-| `larodium_root_action.sh` | pașii privilegiați ai instalării |
-| `install-gui.sh`, `install.sh`, `uninstall.sh` | scripturi de instalare și dezinstalare |
+| `larodium.py` | main application |
+| `larodium-helper` | validated writes to `sysfs` (root) |
+| `larodium_installer.py` | graphical installer |
+| `larodium_root_action.sh` | privileged installation steps |
+| `install-gui.sh`, `install.sh`, `uninstall.sh` | install and uninstall scripts |
 
-## 🤝 Contribuții
+## 🤝 Contributing
 
-Ai găsit o eroare sau ai o idee? Deschide un **Issue**. Pentru probleme hardware, atașează distribuția și rezultatul comenzii:
+Found a bug or have an idea? Open an **Issue**. For hardware-related problems, please include your distro and the output of:
 
 ```bash
 lspci -k | grep -A3 -Ei 'vga|3d|display'
 ```
 
-## 📄 Licență
+## 📄 License
 
-Codul Larodium este distribuit sub [licența MIT](LICENSE). Interfața folosește [PyQt6](https://www.riverbankcomputing.com/software/pyqt/), instalat separat și disponibil sub GPL v3 sau licență comercială.
+Larodium's code is distributed under the [MIT License](LICENSE). The interface uses [PyQt6](https://www.riverbankcomputing.com/software/pyqt/), installed separately and available under GPL v3 or a commercial license.
 
-Larodium este un proiect independent, neafiliat cu Intel sau AMD. Numele produselor aparțin proprietarilor lor.
+Larodium is an independent project, unaffiliated with Intel or AMD. Product names belong to their respective owners.
