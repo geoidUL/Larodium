@@ -1,0 +1,145 @@
+#!/usr/bin/python3 -I
+"""Larodium root helper — aplică limite sysfs validate pentru Intel (xe/i915) și AMD (amdgpu)."""
+
+import glob
+import os
+import re
+import sys
+from pathlib import Path
+
+CARD_RE = re.compile(r"^card\d+$")
+ALLOWED_AMD_LEVELS = {"auto", "low", "high"}
+
+
+def read_int(path: Path):
+    try:
+        return int(path.read_text(encoding="utf-8").strip(), 0)
+    except Exception:
+        return None
+
+
+def write_text(path: Path, value: str) -> None:
+    path.write_text(f"{value}\n", encoding="utf-8")
+
+
+def detect_driver(dev_dir: Path) -> str:
+    drv = dev_dir / "driver"
+    if drv.is_symlink() or drv.exists():
+        return os.path.basename(os.path.realpath(drv))
+    return ""
+
+
+def find_intel_freq_paths(card_dir: Path, dev_dir: Path, driver: str):
+    if driver == "xe":
+        candidates = []
+        for d in sorted(glob.glob(str(dev_dir / "tile*" / "gt*" / "freq*"))):
+            p = Path(d)
+            if (p / "min_freq").exists() and (p / "max_freq").exists():
+                rp0 = read_int(p / "rp0_freq") or 0
+                candidates.append((rp0, p))
+        if candidates:
+            candidates.sort(key=lambda x: x[0], reverse=True)
+            best = candidates[0][1]
+            return best / "min_freq", best / "max_freq", best / "rpn_freq", best / "rp0_freq"
+
+    gt0 = card_dir / "gt" / "gt0"
+    if (gt0 / "rps_min_freq_mhz").exists() and (gt0 / "rps_max_freq_mhz").exists():
+        return (
+            gt0 / "rps_min_freq_mhz",
+            gt0 / "rps_max_freq_mhz",
+            gt0 / "rps_RPn_freq_mhz",
+            gt0 / "rps_RP0_freq_mhz",
+        )
+
+    if (card_dir / "gt_min_freq_mhz").exists() and (card_dir / "gt_max_freq_mhz").exists():
+        return (
+            card_dir / "gt_min_freq_mhz",
+            card_dir / "gt_max_freq_mhz",
+            card_dir / "gt_RPn_freq_mhz",
+            card_dir / "gt_RP0_freq_mhz",
+        )
+
+    raise RuntimeError("Nu am găsit fișierele de frecvență pentru acest GPU Intel.")
+
+
+def apply_intel(card: str, min_mhz: int, max_mhz: int) -> None:
+    card_dir = Path("/sys/class/drm") / card
+    dev_dir = card_dir / "device"
+    driver = detect_driver(dev_dir)
+    if driver not in ("xe", "i915"):
+        raise RuntimeError(f"Driver incompatibil pentru modul intel: {driver}")
+
+    min_p, max_p, rpn_p, rp0_p = find_intel_freq_paths(card_dir, dev_dir, driver)
+    rpn = read_int(rpn_p)
+    rp0 = read_int(rp0_p)
+    if rpn is not None and rp0 is not None and rpn <= rp0:
+        min_mhz = max(rpn, min(min_mhz, rp0))
+        max_mhz = max(rpn, min(max_mhz, rp0))
+    if min_mhz > max_mhz:
+        min_mhz = max_mhz
+
+    cur_max = read_int(max_p)
+    if cur_max is not None and min_mhz > cur_max:
+        write_text(max_p, str(max_mhz))
+        write_text(min_p, str(min_mhz))
+    else:
+        write_text(min_p, str(min_mhz))
+        write_text(max_p, str(max_mhz))
+
+
+def find_hwmon(dev_dir: Path):
+    matches = sorted(glob.glob(str(dev_dir / "hwmon" / "hwmon*")))
+    return Path(matches[0]) if matches else None
+
+
+def apply_amd(card: str, level: str, power_cap_w: int) -> None:
+    card_dir = Path("/sys/class/drm") / card
+    dev_dir = card_dir / "device"
+    driver = detect_driver(dev_dir)
+    if driver != "amdgpu":
+        raise RuntimeError(f"Driver incompatibil pentru modul amd: {driver}")
+    if level not in ALLOWED_AMD_LEVELS:
+        raise RuntimeError(f"Nivel DPM invalid: {level}")
+
+    perf_file = dev_dir / "power_dpm_force_performance_level"
+    if perf_file.exists():
+        write_text(perf_file, level)
+
+    if power_cap_w >= 0:
+        hwmon = find_hwmon(dev_dir)
+        if hwmon:
+            cap_p = hwmon / "power1_cap"
+            cap_min = read_int(hwmon / "power1_cap_min")
+            cap_max = read_int(hwmon / "power1_cap_max")
+            if cap_p.exists() and cap_min is not None and cap_max is not None and cap_min < cap_max:
+                target_uw = max(cap_min, min(power_cap_w * 1_000_000, cap_max))
+                write_text(cap_p, str(target_uw))
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        print("Utilizare: larodium-helper <intel|amd> <cardX> ...", file=sys.stderr)
+        return 2
+
+    mode = sys.argv[1]
+    card = sys.argv[2]
+    if not CARD_RE.match(card) or not (Path("/sys/class/drm") / card / "device").exists():
+        print(f"Card invalid: {card}", file=sys.stderr)
+        return 2
+
+    try:
+        if mode == "intel" and len(sys.argv) == 5:
+            apply_intel(card, int(sys.argv[3]), int(sys.argv[4]))
+            return 0
+        if mode == "amd" and len(sys.argv) == 5:
+            apply_amd(card, sys.argv[3], int(sys.argv[4]))
+            return 0
+        print("Argumente invalide.", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

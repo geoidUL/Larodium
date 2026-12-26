@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Instalează Larodium
+Comment=Asistent grafic de instalare și dezinstalare pentru Larodium GPU Control
+Exec=python3 -c "import os,sys,urllib.parse; p=sys.argv[1] if len(sys.argv)>1 else '.'; p=urllib.parse.unquote(p[7:]) if p.startswith('file://') else p; os.execvp('bash',['bash',os.path.join(os.path.dirname(os.path.abspath(p)),'install-gui.sh')])" %k
+Icon=system-software-install
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
